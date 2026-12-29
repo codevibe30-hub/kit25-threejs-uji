@@ -100,7 +100,7 @@ function warung(){house(-2.6,-3.4,0xFFF0D0,0xC85A3A,.25,1.15);house(3.2,-4.2,0xD
  for(let i=0;i<7;i++)sph(-1.4+i*.45,1.32,-1.45,.17,[0xF0B04A,0xE89A3A,0xD87A2E][i%3],.75);
  board(2.55,1.75,-1.2,['WARUNG','BU SARI','gorengan','kopi • teh'],-.35,.72);
  tree(-3.6,-1.2,1.1,true);tree(4,-2,1)}
-function papanUtang(big=1){warung();board(-1.55,1.95,-.55,['UTANG','RAKA 47rb','BUDI 12rb','SITI 8rb'],.18,big)}
+function papanUtang(big=1){warung();board(-1.25,1.95,-.55,['UTANG','RAKA 47rb','BUDI 12rb','SITI 8rb'],.18,big)}
 function bengkel(){house(-3,-3.6,0xD8E4F0,0x5A6A7A,.3,1.1);box(1.6,.8,-2.6,3.4,1.6,.3,0x8A97A5);
  board(1.6,2.5,-2.45,['BENGKEL','JAYA','tambal','ban'],0,.8);
  cyl(-1.2,.55,-.8,.55,.28,0x2A2E38).rotation.x=Math.PI/2;cyl(-.1,.55,-.8,.55,.28,0x2A2E38).rotation.x=Math.PI/2;
@@ -132,7 +132,7 @@ function build(i){
  if(i==0){warung();const r=add(charTex({...RAKA,face:'senyum',step:26,armL:[-.7,.3],armR:[.7,-.2]}),-.7,.4,1.05);
    dyn.push(t=>r.position.x=-1.6+Math.min(1,t/3.4)*1.1);add(charTex({...BUSARI,face:'senyum'}),1.15,-.75,.95)}
  if(i==1){papanUtang(1.15);add(charTex({...RAKA,face:'bingung',armR:[.95,-.55]}),.75,.35,1.05)}
- if(i==2){warung();board(-.9,2.1,-.4,['UTANG','RAKA','47.000','BELUM!'],.12,1.25);
+ if(i==2){warung();board(-.75,2.1,-.4,['UTANG','RAKA','47.000','BELUM!'],.12,1.25);
    add(charTex({...RAKA,face:'kaget',armL:[-.85,-.6],armR:[.85,-.6]}),1.05,.45,1.1)}
  if(i==3){jalan();add(charTex({...RAKA,face:'kaget',armL:[-.9,-.4],armR:[.9,-.4]}),0,.5,1.2)}
  if(i==4){warung();add(charTex({...BUSARI,face:'bingung',armR:[.95,-.7]}),-.95,-.55,1.05);
@@ -141,8 +141,8 @@ function build(i){
    dyn.push(t=>r.rotation.z=Math.sin(t*2)*.045)}
  if(i==6){bengkel();add(charTex({...RAKA,face:'bingung',armR:[.8,-.3]}),-.4,.45,1.1)}
  if(i==7){warung();add(charTex({...RAKA,face:'bingung'}),0,.55,1.05);
-   add(charTex({...PAKRT,face:'bingung',armR:[.9,-.2]}),-1.75,.1,.95);
-   add(charTex({...IBU2,face:'bingung',armL:[-.9,-.2]}),1.75,.1,.95);
+   add(charTex({...PAKRT,face:'bingung',armR:[.9,-.2]}),-1.55,.1,.95);
+   add(charTex({...IBU2,face:'bingung',armL:[-.9,-.2]}),1.55,.1,.95);
    add(charTex({...BUSARI,face:'senyum'}),.9,-.85,.9)}
  if(i==8){warung();add(charTex({...RAKA,face:'kaget',armL:[-.8,-.5],armR:[.8,-.5]}),-1.15,.45,1.05);
    const c=sprite(catTex(),.55,1.75,-1.15,.85);c.userData.y=1.75;
@@ -164,8 +164,8 @@ window.renderFrame=function(frame){
  if(i!=built)build(i);
  const t0=LINES[i][0],t1=(LINES[i+1]?LINES[i+1][0]:DUR),p=Math.min(1,(t-t0)/(t1-t0));
  dyn.forEach(f=>f(t));
- const sway=Math.sin(t*.7)*.55,zoom=6.4-p*.85;
- camera.position.set(sway,2.35+Math.sin(t*.5)*.18,zoom);camera.lookAt(0,1.55,-.6);
+ const sway=Math.sin(t*.7)*.4,zoom=8.6-p*.9;
+ camera.position.set(sway,2.6+Math.sin(t*.5)*.15,zoom);camera.lookAt(0,1.45,-.6);
  const words=LINES[i][1].split(' '),hi=Math.floor(p*words.length);
  renderer.render(scene,camera);
  const g=out.getContext('2d');g.drawImage(renderer.domElement,0,0);
