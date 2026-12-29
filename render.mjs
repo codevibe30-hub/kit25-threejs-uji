@@ -14,9 +14,12 @@ const srv=http.createServer((req,res)=>{const p=path.join(process.cwd(),decodeUR
 await new Promise(r=>srv.listen(8931,r));
 await page.goto('http://127.0.0.1:8931/scene.html');
 try{await page.waitForFunction('window.__ready===true',{timeout:30000})}catch(e){console.log('NOT READY',await page.evaluate(()=>document.documentElement.outerHTML.slice(0,500)));throw e}
+const cdp=await page.createCDPSession();
 for(let f=from;f<to;f++){
   await page.evaluate(fr=>window.renderFrame(fr),f);
-  await page.screenshot({path:`frames/f${String(f).padStart(5,'0')}.jpg`,type:'jpeg',quality:88});
+  const {data}=await cdp.send('Page.captureScreenshot',{format:'jpeg',quality:88,fromSurface:true});
+  fs.writeFileSync(`frames/f${String(f).padStart(5,'0')}.jpg`,Buffer.from(data,'base64'));
+  if(f%20==0)console.log('frame',f);
 }
 await browser.close();
 console.log('done',from,to);

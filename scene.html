@@ -7,8 +7,8 @@
 <script type="module">
 import * as THREE from 'three';
 const W=1080,H=1920,FPS=30;
-const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
-renderer.setSize(W,H);renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:false});
+renderer.setSize(W,H);document.body.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(42,W/H,.1,100);
 scene.add(new THREE.HemisphereLight(0xfff2d8,0x6a5a9e,1.15));
