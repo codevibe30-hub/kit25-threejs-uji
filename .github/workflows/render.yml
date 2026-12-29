@@ -14,6 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - uses: FedericoCarboni/setup-ffmpeg@v3
       - run: npm init -y >/dev/null && npm i --no-audit --no-fund three puppeteer-core @puppeteer/browsers
       - id: chrome
         run: echo "path=$(npx @puppeteer/browsers install chrome@stable | awk '{print $2}')" >> $GITHUB_OUTPUT
