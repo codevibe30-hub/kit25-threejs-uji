@@ -20,4 +20,4 @@ for(let f=from;f<to;f++){
   if(f%20==0)console.log('frame',f);
 }
 await browser.close();
-console.log('done',from,to);
+console.log('done',from,to);srv.close();process.exit(0);
