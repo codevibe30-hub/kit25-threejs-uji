@@ -1,0 +1,174 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000}
+#sub{position:absolute;left:40px;right:40px;bottom:150px;text-align:center;font:700 54px/1.25 Arial,sans-serif;color:#fff;text-shadow:0 4px 0 #222,3px 0 0 #222,-3px 0 0 #222,0 -3px 0 #222}
+#sub b{color:#FFD23E}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js"}}</script>
+</head><body><div id="sub"></div>
+<script type="module">
+import * as THREE from 'three';
+const W=1080,H=1920,FPS=30;
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(W,H);renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(42,W/H,.1,100);
+scene.add(new THREE.HemisphereLight(0xfff2d8,0x6a5a9e,1.15));
+const sun=new THREE.DirectionalLight(0xffe2ae,2.2);sun.position.set(-4,7,5);sun.castShadow=true;scene.add(sun);
+const M=c=>new THREE.MeshLambertMaterial({color:c});
+function box(x,y,z,w,h,d,c,ry=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=m.receiveShadow=true;scene.add(m);return m}
+function cyl(x,y,z,r,h,c){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14),M(c));m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m}
+function sph(x,y,z,r,c,sy=1){const m=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),M(c));m.position.set(x,y,z);m.scale.y=sy;m.castShadow=true;scene.add(m);return m}
+function textTex(lines,bg='#fff8e8',fg='#3A2B33',accent='#C8402E'){
+ const cv=document.createElement('canvas');cv.width=512;cv.height=640;const g=cv.getContext('2d');
+ g.fillStyle=bg;g.fillRect(0,0,512,640);g.strokeStyle='#3A2B33';g.lineWidth=18;g.strokeRect(9,9,494,622);
+ g.textAlign='center';lines.forEach((L,i)=>{g.fillStyle=i==0?accent:fg;g.font=`900 ${i==0?64:52}px Arial`;g.fillText(L,256,120+i*92)});
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t}
+function board(x,y,z,lines,ry=0,s=1){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.5*s,1.875*s),new THREE.MeshBasicMaterial({map:textTex(lines)}));m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);return m}
+// ---- flat 2D cartoon character (kit style: thick outline) as canvas sprite
+function charTex(o){
+ const cv=document.createElement('canvas');cv.width=512;cv.height=768;const g=cv.getContext('2d');
+ const OL='#2A1E28';g.lineCap='round';
+ const limb=(x1,y1,x2,y2,w,c)=>{g.strokeStyle=OL;g.lineWidth=w+16;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()};
+ // legs
+ const step=o.step||0;
+ limb(225,520,205+step,690,44,o.pants);limb(287,520,310-step,690,44,o.pants);
+ g.fillStyle=OL;g.beginPath();g.ellipse(195+step,705,46,20,0,0,7);g.ellipse(322-step,705,46,20,0,0,7);g.fill();
+ // arms behind body
+ const aL=o.armL||[-.5,.6],aR=o.armR||[.5,.6];
+ limb(185,330,185+aL[0]*190,330+aL[1]*210,40,o.skin);limb(327,330,327+aR[0]*190,330+aR[1]*210,40,o.skin);
+ // body / dress
+ g.fillStyle=o.shirt;g.strokeStyle=OL;g.lineWidth=14;g.beginPath();
+ if(o.dress){g.moveTo(190,300);g.lineTo(322,300);g.lineTo(370,560);g.lineTo(142,560);g.closePath()}
+ else{g.roundRect(172,292,168,250,36)}
+ g.fill();g.stroke();
+ if(o.apron){g.fillStyle='#FFF3D6';g.beginPath();g.roundRect(205,350,102,170,18);g.fill();g.stroke()}
+ // head
+ g.fillStyle=o.skin;g.beginPath();g.ellipse(256,195,92,104,0,0,7);g.fill();g.stroke();
+ // hair / hijab / bun / peci
+ g.fillStyle=o.hair;
+ if(o.hijab){g.beginPath();g.ellipse(256,205,118,138,0,Math.PI*.95,Math.PI*2.05);g.lineTo(374,420);g.lineTo(138,420);g.closePath();g.fill();g.stroke();
+   g.fillStyle=o.skin;g.beginPath();g.ellipse(256,210,76,88,0,0,7);g.fill();g.stroke()}
+ else if(o.bun){g.beginPath();g.ellipse(256,118,96,58,0,Math.PI,0);g.fill();g.stroke();g.beginPath();g.arc(256,62,42,0,7);g.fill();g.stroke()}
+ else{g.beginPath();g.ellipse(256,128,98,66,0,Math.PI*.92,Math.PI*2.08);g.quadraticCurveTo(256,86,158,150);g.closePath();g.fill();g.stroke()}
+ if(o.peci){g.fillStyle='#222';g.beginPath();g.roundRect(178,66,156,58,14);g.fill();g.stroke()}
+ // face
+ const f=o.face||'senyum';g.fillStyle=OL;g.strokeStyle=OL;
+ const eye=(x,y,r=9)=>{g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+ if(f=='kaget'){eye(222,200,13);eye(290,200,13);g.beginPath();g.ellipse(256,258,20,27,0,0,7);g.fill()}
+ else if(f=='bingung'){eye(222,200);eye(290,200);g.lineWidth=9;g.beginPath();g.moveTo(196,168);g.lineTo(246,180);g.moveTo(316,168);g.lineTo(266,180);g.stroke();
+   g.beginPath();g.moveTo(228,262);g.quadraticCurveTo(256,248,284,262);g.stroke()}
+ else if(f=='tawa'){g.lineWidth=10;g.beginPath();g.arc(222,202,17,Math.PI*1.08,Math.PI*1.92);g.stroke();g.beginPath();g.arc(290,202,17,Math.PI*1.08,Math.PI*1.92);g.stroke();
+   g.fillStyle='#7A2E22';g.beginPath();g.ellipse(256,252,38,30,0,0,Math.PI);g.fill();g.stroke()}
+ else{eye(222,200);eye(290,200);g.lineWidth=10;g.beginPath();g.arc(256,236,34,Math.PI*.15,Math.PI*.85);g.stroke()}
+ g.fillStyle='rgba(240,120,110,.55)';g.beginPath();g.ellipse(192,238,20,12,0,0,7);g.ellipse(320,238,20,12,0,0,7);g.fill();
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t}
+function catTex(){
+ const cv=document.createElement('canvas');cv.width=512;cv.height=512;const g=cv.getContext('2d');const OL='#2A1E28';
+ g.lineCap='round';g.strokeStyle=OL;g.lineWidth=54;g.beginPath();g.moveTo(400,400);g.quadraticCurveTo(490,300,440,170);g.stroke();
+ g.strokeStyle='#F08A1E';g.lineWidth=36;g.beginPath();g.moveTo(400,400);g.quadraticCurveTo(490,300,440,170);g.stroke();
+ g.fillStyle='#F5A03A';g.strokeStyle=OL;g.lineWidth=14;
+ g.beginPath();g.ellipse(250,390,150,95,0,0,7);g.fill();g.stroke();
+ g.beginPath();g.arc(160,265,92,0,7);g.fill();g.stroke();
+ [[95,205],[225,205]].forEach(p=>{g.beginPath();g.moveTo(p[0]-42,p[1]+30);g.lineTo(p[0],p[1]-62);g.lineTo(p[0]+46,p[1]+26);g.closePath();g.fill();g.stroke()});
+ g.fillStyle='#FFF3D6';g.beginPath();g.ellipse(160,300,52,38,0,0,7);g.fill();
+ g.fillStyle=OL;g.beginPath();g.arc(128,255,11,0,7);g.arc(196,255,11,0,7);g.fill();
+ g.fillStyle='#E86A7A';g.beginPath();g.moveTo(150,282);g.lineTo(174,282);g.lineTo(162,298);g.closePath();g.fill();
+ g.strokeStyle='#C8402E';g.lineWidth=18;g.beginPath();g.arc(160,330,72,Math.PI*.15,Math.PI*.85);g.stroke();
+ g.fillStyle='#fff';g.strokeStyle=OL;g.lineWidth=8;g.beginPath();g.roundRect(196,368,128,74,10);g.fill();g.stroke();
+ g.fillStyle='#C8402E';g.font='900 44px Arial';g.textAlign='center';g.fillText('RAKA',260,420);
+ const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;return t}
+function sprite(tex,x,y,z,s=1){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.35*s,2.02*s),
+ new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:.05,side:THREE.DoubleSide}));
+ m.position.set(x,y,z);scene.add(m);return m}
+const RAKA={skin:'#C98A5E',hair:'#2A1E18',shirt:'#FFB03A',pants:'#3E5A78'};
+const BUSARI={skin:'#B97A52',hair:'#7A3A8A',shirt:'#C86AD8',pants:'#7A3A8A',dress:true,apron:true,bun:true};
+const PAKRT={skin:'#A96F47',hair:'#222',shirt:'#6AB8F0',pants:'#5A4A3A',peci:true};
+const IBU2={skin:'#C98A5E',hair:'#2E8A7A',shirt:'#2E8A7A',pants:'#2E8A7A',dress:true,hijab:true};
+// ---- sets
+function ground(c){const m=new THREE.Mesh(new THREE.PlaneGeometry(40,40),M(c));m.rotation.x=-Math.PI/2;m.receiveShadow=true;scene.add(m)}
+function house(x,z,c,roof,ry=0,s=1){const g=new THREE.Group();
+ const b=new THREE.Mesh(new THREE.BoxGeometry(3.4*s,2.6*s,2.6*s),M(c));b.position.y=1.3*s;b.castShadow=b.receiveShadow=true;g.add(b);
+ const r=new THREE.Mesh(new THREE.ConeGeometry(2.9*s,1.3*s,4),M(roof));r.position.y=3.25*s;r.rotation.y=Math.PI/4;r.scale.z=.78;r.castShadow=true;g.add(r);
+ const d=new THREE.Mesh(new THREE.BoxGeometry(.8*s,1.6*s,.1),M(0x6A4230));d.position.set(-.7*s,.8*s,1.32*s);g.add(d);
+ const w=new THREE.Mesh(new THREE.BoxGeometry(.9*s,.9*s,.1),M(0xBEE8FA));w.position.set(.8*s,1.6*s,1.32*s);g.add(w);
+ g.position.set(x,0,z);g.rotation.y=ry;scene.add(g);return g}
+function tree(x,z,s=1,banana=false){cyl(x,1.1*s,z,.14*s,2.2*s,0x7A5A3A);
+ if(banana){for(let i=0;i<6;i++){const l=sph(x+Math.cos(i)*.8*s,2.5*s,z+Math.sin(i)*.8*s,.85*s,0x3E9A4E,.28);l.rotation.z=Math.cos(i)*.7}}
+ else{sph(x,2.9*s,z,1.25*s,0x3E9A4E);sph(x-.8*s,2.4*s,z+.3,0.85*s,0x54B864);sph(x+.8*s,2.5*s,z-.2,0.9*s,0x2E8A44)}}
+function warung(){house(-2.6,-3.4,0xFFF0D0,0xC85A3A,.25,1.15);house(3.2,-4.2,0xD8EEDC,0x8A5A3A,-.3);
+ box(0,.55,-1.6,3.6,1.1,1.1,0xA9744F);box(0,1.14,-1.6,3.8,.09,1.3,0xC89A68);
+ box(-1.9,2.35,-1.7,4.6,.14,1.9,0xE86A4A);cyl(-2.05,1.15,-1.05,.07,2.3,0x7A5A3A);cyl(2.05,1.15,-1.05,.07,2.3,0x7A5A3A);
+ for(let i=0;i<7;i++)sph(-1.4+i*.45,1.32,-1.45,.17,[0xF0B04A,0xE89A3A,0xD87A2E][i%3],.75);
+ board(2.55,1.75,-1.2,['WARUNG','BU SARI','gorengan','kopi • teh'],-.35,.72);
+ tree(-3.6,-1.2,1.1,true);tree(4,-2,1)}
+function papanUtang(big=1){warung();board(-1.55,1.95,-.55,['UTANG','RAKA 47rb','BUDI 12rb','SITI 8rb'],.18,big)}
+function bengkel(){house(-3,-3.6,0xD8E4F0,0x5A6A7A,.3,1.1);box(1.6,.8,-2.6,3.4,1.6,.3,0x8A97A5);
+ board(1.6,2.5,-2.45,['BENGKEL','JAYA','tambal','ban'],0,.8);
+ cyl(-1.2,.55,-.8,.55,.28,0x2A2E38).rotation.x=Math.PI/2;cyl(-.1,.55,-.8,.55,.28,0x2A2E38).rotation.x=Math.PI/2;
+ box(.9,.45,-.7,1.5,.9,.8,0xC8402E);tree(3.8,-1.4,1,true)}
+function jalan(){house(-3.4,-3.8,0xFFE2C8,0xA85A3A,.35);house(3.4,-3.8,0xD8F0E0,0x6A7A4A,-.35);house(0,-6,0xFFF0D0,0xC85A3A,0,1.2);
+ box(0,.02,-.5,2.6,.05,9,0x9A8A7A);tree(-2.6,-1,1.1,true);tree(2.7,-1.4,1);cyl(-1.9,1.6,-2.2,.08,3.2,0x7A5A3A);sph(-1.9,3.35,-2.2,.22,0xFFE98A)}
+const LINES=[
+ [0,'Pagi itu Raka berhenti di warung Bu Sari, mau beli gorengan.'],
+ [4.12,'Tapi di papan utang warung, namanya tertulis paling atas.'],
+ [8.95,'Utang gorengan: empat puluh tujuh ribu, belum bayar.'],
+ [12.73,'Raka kaget. Dia merasa tidak pernah ngutang sebanyak itu.'],
+ [16.58,'Bu Sari menunjuk papan. Tanggalnya jelas, katanya.'],
+ [20.26,'Raka membaca pelan-pelan. Raka, gorengan, tiap sore.'],
+ [25.54,'Masalahnya, tiap sore Raka masih di bengkel, lembur.'],
+ [30.01,'Tetangga ikut berkumpul. Semua menatap Raka.'],
+ [33.47,'Lalu dari bawah meja, kucing warung melompat naik.'],
+ [37.03,'Di kalungnya tergantung kertas kecil bertuliskan Raka.'],
+ [40.99,'Ternyata kucing itu namanya Raka, langganan gorengan Bu Sari.'],
+ [45.44,'Raka manusia akhirnya tertawa, lalu membayar gorengan kucing itu.']];
+const DUR=50.2;
+const SKY=[0xBFE8F5,0xCDEFF2,0xFFE2C8,0xF5D8C8,0xCDEFF2,0xFFF0D0,0xF5C8A8,0xD8EEDC,0xFFE8B8,0xFFF0D0,0xD8F5D0,0xFFE2AE];
+let built=-1;const dyn=[];
+function build(i){
+ while(scene.children.length>2)scene.remove(scene.children[2]);
+ dyn.length=0;scene.background=new THREE.Color(SKY[i]);scene.fog=new THREE.Fog(SKY[i],14,30);
+ ground(i==6?0xB8A88E:0x8FCB7A);
+ const bob=(m,ph=0,amp=.05)=>dyn.push(t=>m.position.y=m.userData.y+Math.abs(Math.sin(t*3.2+ph))*amp);
+ const add=(tex,x,z,s=1,y=1.02)=>{const m=sprite(tex,x,y*s,z,s);m.userData.y=y*s;bob(m,x);return m};
+ if(i==0){warung();const r=add(charTex({...RAKA,face:'senyum',step:26,armL:[-.7,.3],armR:[.7,-.2]}),-.7,.4,1.05);
+   dyn.push(t=>r.position.x=-1.6+Math.min(1,t/3.4)*1.1);add(charTex({...BUSARI,face:'senyum'}),1.15,-.75,.95)}
+ if(i==1){papanUtang(1.15);add(charTex({...RAKA,face:'bingung',armR:[.95,-.55]}),.75,.35,1.05)}
+ if(i==2){warung();board(-.9,2.1,-.4,['UTANG','RAKA','47.000','BELUM!'],.12,1.25);
+   add(charTex({...RAKA,face:'kaget',armL:[-.85,-.6],armR:[.85,-.6]}),1.05,.45,1.1)}
+ if(i==3){jalan();add(charTex({...RAKA,face:'kaget',armL:[-.9,-.4],armR:[.9,-.4]}),0,.5,1.2)}
+ if(i==4){warung();add(charTex({...BUSARI,face:'bingung',armR:[.95,-.7]}),-.95,-.55,1.05);
+   add(charTex({...RAKA,face:'bingung'}),1.05,.4,1.05)}
+ if(i==5){papanUtang(1.3);const r=add(charTex({...RAKA,face:'bingung',armR:[.6,.1]}),.85,.3,1.05);
+   dyn.push(t=>r.rotation.z=Math.sin(t*2)*.045)}
+ if(i==6){bengkel();add(charTex({...RAKA,face:'bingung',armR:[.8,-.3]}),-.4,.45,1.1)}
+ if(i==7){warung();add(charTex({...RAKA,face:'bingung'}),0,.55,1.05);
+   add(charTex({...PAKRT,face:'bingung',armR:[.9,-.2]}),-1.75,.1,.95);
+   add(charTex({...IBU2,face:'bingung',armL:[-.9,-.2]}),1.75,.1,.95);
+   add(charTex({...BUSARI,face:'senyum'}),.9,-.85,.9)}
+ if(i==8){warung();add(charTex({...RAKA,face:'kaget',armL:[-.8,-.5],armR:[.8,-.5]}),-1.15,.45,1.05);
+   const c=sprite(catTex(),.55,1.75,-1.15,.85);c.userData.y=1.75;
+   dyn.push(t=>{const k=Math.min(1,Math.max(0,(t-33.9)/.55));c.position.y=.55+k*1.2-Math.sin(k*Math.PI)*-.35;c.rotation.z=(1-k)*-.3});
+   add(charTex({...BUSARI,face:'senyum'}),1.7,-.8,.9)}
+ if(i==9){warung();const c=sprite(catTex(),-.35,1.8,-1.1,1.25);c.userData.y=1.8;bob(c,1,.03);
+   add(charTex({...RAKA,face:'kaget',armR:[.9,-.6]}),1.25,.45,1.05)}
+ if(i==10){warung();const c=sprite(catTex(),.35,1.78,-1.15,.95);c.userData.y=1.78;bob(c,2,.04);
+   add(charTex({...BUSARI,face:'tawa',armL:[-.8,-.5],armR:[.8,-.5]}),-1.45,-.6,.95);
+   add(charTex({...RAKA,face:'tawa'}),1.45,.4,1.05)}
+ if(i==11){jalan();warung();const c=sprite(catTex(),.95,.62,.75,.8);c.userData.y=.62;bob(c,3,.05);
+   add(charTex({...RAKA,face:'tawa',armR:[.85,-.65]}),-.75,.45,1.12);
+   add(charTex({...BUSARI,face:'tawa'}),1.65,-.75,.9)}
+ built=i}
+const sub=document.getElementById('sub');
+window.renderFrame=function(frame){
+ const t=frame/FPS;
+ let i=0;for(let k=0;k<LINES.length;k++)if(t>=LINES[k][0])i=k;
+ if(i!=built)build(i);
+ const t0=LINES[i][0],t1=(LINES[i+1]?LINES[i+1][0]:DUR),p=Math.min(1,(t-t0)/(t1-t0));
+ dyn.forEach(f=>f(t));
+ const sway=Math.sin(t*.7)*.55,zoom=6.4-p*.85;
+ camera.position.set(sway,2.35+Math.sin(t*.5)*.18,zoom);camera.lookAt(0,1.55,-.6);
+ const words=LINES[i][1].split(' '),hi=Math.floor(p*words.length);
+ sub.innerHTML=words.map((w,k)=>k==hi?`<b>${w}</b>`:w).join(' ');
+ renderer.render(scene,camera);return true};
+window.TOTAL_FRAMES=Math.round(DUR*FPS);
+window.renderFrame(0);window.__ready=true;
+</script></body></html>
