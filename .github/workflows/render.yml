@@ -18,7 +18,7 @@ jobs:
       - id: chrome
         run: echo "path=$(npx @puppeteer/browsers install chrome@stable | awk '{print $2}')" >> $GITHUB_OUTPUT
       - run: CHROME=${{ steps.chrome.outputs.path }} node render.mjs ${{ inputs.from_frame }} ${{ inputs.to_frame }}
-      - run: ffmpeg -y -loglevel error -framerate 30 -start_number ${{ inputs.from_frame }} -i frames/f%05d.jpg -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium chunk.mp4 && ls -lh chunk.mp4
+      - run: ffmpeg -y -loglevel error -framerate 30 -start_number ${{ inputs.from_frame }} -i frames/f%05d.jpg -vf scale=1080:1920 -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium chunk.mp4 && ls -lh chunk.mp4
       - uses: actions/upload-artifact@v4
         with:
           name: chunk-${{ inputs.from_frame }}-${{ inputs.to_frame }}
